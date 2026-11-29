@@ -1,4 +1,4 @@
-## $Id: Makefile.am 81225 2026-11-21 23:08:54Z karl $
+## $Id: Makefile.am 81341 2026-11-28 20:16:06Z karl $
 ## Makefile.am for the TeX Live subdirectory texk/texlive/linked_scripts/
 ##
 ## Copyright 2016-2026 Karl Berry <tex-live@tug.org>
@@ -268,6 +268,7 @@ texmf_other_scripts = \
 	texlive/updmap-user.sh \
 	texlive/updmap.pl \
 	texlive-extra/e2pall.pl \
+	texlive-pkgassist/tlpkgassist \
 	texliveonfly/texliveonfly.py \
 	texloganalyser/texloganalyser \
 	texlogfilter/texlogfilter \
