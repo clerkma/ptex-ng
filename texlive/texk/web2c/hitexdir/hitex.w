@@ -13096,11 +13096,11 @@ static pointer var_delimiter(pointer @!d, int @!s, scaled @!v)
 pointer b; /*the box that will be constructed*/
 internal_font_number @!f, @!g; /*best-so-far and tentative font codes*/
 int @!c=0, @!x, @!y; /*best-so-far and tentative character codes*/
-hb_codepoint_t nominal_gid, gid, cgid; /*for an OpenType font these are the glyph ids for |c|*/
+hb_codepoint_t nominal_gid=0, gid=0, cgid=0; /*for an OpenType font these are the glyph ids for |c|*/
 int @!m, @!n; /*the number of extensible pieces*/
 scaled @!u; /*height-plus-depth of a tentative character*/
 scaled @!w; /*largest height-plus-depth so far*/
-four_quarters @!q; /*character info*/
+four_quarters @!q={0}; /*character info*/
 four_quarters @!r; /*extensible pieces*/
 int @!z; /*runs through font family members*/
 unsigned int x_ext_count=0; /*for OpenType fonts the number of extensible pieces*/
@@ -13108,7 +13108,7 @@ hb_ot_math_glyph_part_t *x_ext_pieces=NULL; /*for OpenType fonts the array of ex
 #if 0  /*Currently not used*/
 scaled x_ext_it; /*for OpenType fonts the italic correction*/
 #endif
-scaled o_min;  /*for OpenType fonts the minimum overlap of extensible pieces*/
+scaled o_min=0;  /*for OpenType fonts the minimum overlap of extensible pieces*/
 bool @!large_attempt; /*are we trying the ``large'' variant?*/
 f=null_font;w=0;large_attempt=false;
 z=small_fam(d);x=small_char(d);
@@ -13833,8 +13833,8 @@ loop@+{@+ if (char_tag(f,i)!=list_tag) goto done;
   if (char_width(f, best_c) > w) goto done;
   c=best_c;
   }
-done:
 }
+done:
 
 @ Here \HiTeX\ goes down a stack of accents until finding the base.
 If the base is a character, \HiTeX\  computes its sweet spot and
@@ -20648,12 +20648,13 @@ absent from the font, we will simply use the other, without shifting.
 @<Declare act...@>=
 static void make_accent(void)
 {@+double s, @!t; /*amount of slant*/
-pointer @!p, @!q, @!r; /*character, box, and kern nodes*/
+pointer @!p, @!q=null, @!r; /*character, box, and kern nodes*/
 internal_font_number @!af, @!bf; /*relevant fonts*/
 uint32_t bchr, achr;
-scaled @!a, @!aa, @!ah, @!ad, @!h, @!d, @!x, @!w, @!delta; /*heights and widths, as explained above*/
+scaled @!a, @!aa=0, @!ah=0, @!ad=0, @!h, @!d=0, @!x, @!w, @!delta; /*heights and widths, as explained above*/
 scan_char_num();af=cur_font;
-if(IS_X_FONT(af) && (x_font[af]->feature_bits&tacc_bit))
+if(IS_X_FONT(af) && (
+x_font[af]->feature_bits&tacc_bit))
   @<Translate \TeX\ codes of accents to UTF codes@>@;
 achr=cur_val;
 do_assignments();@/
@@ -22961,7 +22962,17 @@ primitive("uppercase", case_shift, uc_code_base);
 case case_shift: if (chr_code==lc_code_base) print_esc("lowercase");
   else print_esc("uppercase");@+break;
 
-@ @<Declare act...@>=
+@ To construct a lower- or uppercase token for a given token,
+active characters need special care. As long as characters had
+only 8 bits, just adding the character code to the |active_base|
+would give the right entry into |eqtb| and adding the |cs_token_flag|
+would give the right token, with a separate hash table for
+``large'' active characters the conversion is no so simple ...
+So we have to do something here.
+
+
+@<Declare act...@>=
+
 static void shift_case(void)
 {@+pointer b; /*|lc_code_base| or |uc_code_base|*/
 pointer @!p; /*runs through the token list*/
@@ -22982,19 +22993,71 @@ We also change active characters, using the fact that
 
 @<Change the case of the token in |p|, if a change is appropriate@>=
 t=info(p);
+#if 0
+fprintf(stderr,"\ntoken=0x%x\n",t);
+if (t>=cs_token_flag)
+{ fprintf(stderr,"\tcs=0x%x ",t-cs_token_flag);
+  if (t-cs_token_flag<active_hash_base) fprintf(stderr,"active  7bit\n");
+  else if (t-cs_token_flag<single_base) fprintf(stderr,"active >8bit\n");
+  else if (t-cs_token_flag<null_cs) fprintf(stderr,"single 7bit\n");
+  else if (t-cs_token_flag==null_cs) fprintf(stderr,"null cs\n");
+  else fprintf(stderr,"multiple cs\n");
+}
+else
+  fprintf(stderr,"\tcmd=%d char=0x%x\n",t/cmd_factor,t%cmd_factor);
+#endif
 if (t < cs_token_flag+single_base)
-{@+c=t%cmd_factor;
-  if (c>=utf8_single_size)
-    c=active_hash[c];
-  if (b==lc_code_base)
-  { int d = lc_code(c);
-    if (d!=0) info(p)=t-c+d;
+{@+if (t<cs_token_flag) /*character token*/
+  { c=t%cmd_factor; 
+    if (b==lc_code_base)
+    { int d = lc_code(c);
+      if (d!=0) info(p)=t-c+d;
+    }
+    else if (b==uc_code_base)
+    { int d = uc_code(c);
+      if (d!=0) info(p)=t-c+d;
+    }
   }
-  else if (b==uc_code_base)
-  { int d = uc_code(c);
-    if (d!=0) info(p)=t-c+d;
+  else /*active character token*/
+  { int d;
+    c =t-cs_token_flag;
+    if (c<active_hash_base) /*small character code*/
+    { c=c-active_base;/*the character*/
+      if (b==lc_code_base)
+        d = lc_code(c);
+      else
+        d = uc_code(c);
+    }
+    else /*large character code*/
+    { c=active_hash[c];
+      if (b==lc_code_base)
+        d = lc_code(c);
+      else
+        d = uc_code(c);
+    }
+    if (d!=0)
+    { if (d<utf8_single_size)
+        d=d+active_base;
+      else
+        d=active_lookup(d);
+      info(p)=cs_token_flag+d;
+    }
   }
 }
+#if 0
+t=info(p);
+fprintf(stderr,"\nnew token=0x%x\n",t);
+if (t>=cs_token_flag)
+{ fprintf(stderr,"\tcs=0x%x ",t-cs_token_flag);
+  if (t-cs_token_flag<active_hash_base) fprintf(stderr,"active  7bit\n");
+  else if (t-cs_token_flag<single_base) fprintf(stderr,"active >8bit\n");
+  else if (t-cs_token_flag<null_cs) fprintf(stderr,"single 7bit\n");
+  else if (t-cs_token_flag==null_cs) fprintf(stderr,"null cs\n");
+  else fprintf(stderr,"multiple cs\n");
+}
+else
+  fprintf(stderr,"\tcmd=%d char=0x%x\n",t/cmd_factor,t%cmd_factor);
+#endif
 
 @ We come finally to the last pieces missing from |main_control|, namely the
 `\.{\\show}' commands that are useful when debugging.
@@ -23399,6 +23462,9 @@ while (k < l)
   }
 k=j+1;dump_int(k-l);
 } while (!(k==int_base));
+print_ln();print_int(active_used); print(" active multibyte UTF8 characters out of ");
+print_int(active_hash_size);
+
 
 @ @<Dump regions 5 and 6 of |eqtb|@>=
 do {j=k;
@@ -23459,7 +23525,7 @@ memory word.
 
 @ Undumping goes the other way arround.
 @<Undump the UTF character information@>=
-{ memory_word m;
+{ memory_word m={0};
   for (k=0; k<=ulists_max;k++)
     undump_wd(ulists[k]);
   for (k=0;k<uheads_used;k++)
@@ -23469,6 +23535,9 @@ memory word.
       uheads[m.hh.b2] = m.hh.b3;
   }
 }
+print_ln();print_int(uheads_used);print_char('/');print_int(ulists_max);
+print(" UTF character heads/infos out of ");
+print_int(uheads_size);print_char('/');print_int(ulist_size);
 
 @ A different scheme is used to compress the hash table, since its lower
 region is usually sparse. When |text(p)!=0| for |p <= hash_used|, we output
@@ -23822,6 +23891,8 @@ if (log_opened)
   wlog_ln(" %d words of memory out of %d", lo_mem_max-mem_min+mem_end-hi_mem_min+2,@|
     mem_end+1-mem_min);@/
   wlog_ln(" %d multiletter control sequences out of %d", cs_count, hash_size);@/
+  wlog_ln(" %d multiletter active characters out of %d", active_used, active_hash_size);@/
+  
   wlog(" %d words of font info for %d font", fmem_ptr, font_ptr-font_base);
   if (font_ptr!=font_base+1) wlog("s");
   wlog_ln( ", out of %d for %d", font_mem_size, font_max-font_base);@/
@@ -23840,11 +23911,10 @@ if (log_opened)
     save_size );
   wlog_ln(" %d/%d utf block/info records out of %d/%d",
     utf_b_used, utf_i_used, 0x100, 0x100);
-  wlog_ln(" %d utf_heads used out of %d",
+  wlog_ln(" %d UTF heads used out of %d",
     uheads_used,  uheads_size);
-
-  wlog_ln(" %d/%d utf_lists_max/used out of %d",
-    ulists_max, ulists_used, ulist_size);
+  wlog_ln(" %d UTF infos used out of %d",
+     ulists_used, ulist_size);
   }
 
 @ We get to the |final_cleanup| routine when \.{\\end} or \.{\\dump} has
@@ -35087,6 +35157,7 @@ for (k=248; k<=255; k++)
 
 @ For multibyte UTF8 active characters $x$ we look up the position $y$ in |eqtb|
 by searching in a hashtable  with key $x$.
+The content of |active_hash[p]| is the key $x$ and |eqtb[p]| is the required value.
 
 @<Glob...@>=
 static uint32_t @!active_hash0[active_hash_size]={0},
@@ -36202,6 +36273,8 @@ and how these values are derived from the OpenType math specification.
 @<get the extended fonts math parameters@>=
 { hb_font_t *fnt = x_font[f]->f;
   hb_position_t k;
+  /*|space|*/
+  space(f)=0; /*This is a math font.*/
   /*|math_x_height|: 5 */
   k = hb_ot_math_get_constant(fnt, HB_OT_MATH_CONSTANT_ACCENT_BASE_HEIGHT);
   param(5,f)= HB_TO_SCALED(k);
@@ -38241,7 +38314,7 @@ the biggest accent that is less or equal to |w|.
 
 @<Switch to a larger OpenType accent if available and appropriate@>=
 { unsigned int n,j;
-  hb_codepoint_t gid, nominal_gid, best_gid;
+  hb_codepoint_t gid, nominal_gid, best_gid=0;
   scaled best_a=0;
   if (x_glyph(f,c, &gid))
   { n=0;
@@ -38655,7 +38728,7 @@ This looks familiar. \HiTeX\ uses a simple |memory_word| to represent the list i
 @d ulist_data hh.lh
 @d ulist_key  hh.b2
 @d ulist_next hh.b3
-@d ulist_size 2000
+@d ulist_size 5000
 @d uheads_size 0x100 /*for the low 8bits*/
 
 @<Global...@>=
@@ -38704,9 +38777,19 @@ of empty elements from |ulists_max+1| to |ulist_size-1|.
     p=ulists_max;
   }
   else
+  { /*dumping the dynamic table*/
+#if 0
+    int i;
+    for (i=1;i<ulist_size;i++)
+      fprintf(stderr,"key=0x%x, type=%d, data==0x%x\n",
+          i+((ulists[i].ulist_key&0x1FFF)<<8),
+	  (ulists[i].ulist_key>>13)&7,
+	  ulists[i].ulist_data);
+#endif	  
     overflow("UTF dynamic table", ulist_size);
+  }  
 #ifdef STAT
-    ulists_used++;
+  ulists_used++;
 #endif
   ulists[p].ulist_data=v;
   ulists[p].ulist_key=ukey(cp,t);
