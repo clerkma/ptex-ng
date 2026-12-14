@@ -1,3 +1,33 @@
+2026-12-13  Karl Berry  <karl@freefriends.org>
+
+	* bibtex.ch (str_ends_with): check case-insensitively.
+	(print_bst_name): do not print the s_bst_extension if
+	bst_str already ends with it.
+	* tests/bibtex-suffix.test: new test.
+	* am/web.am (web_tests): add bibtex-suffix.test.
+	(bibtex-suffix.log): depend on bibtex.
+	See companion kpathsea changes. Report from Ji Luo,
+	https://tug.org/pipermail/biblio/2026q4/000081.html
+
+2026-12-12  Karl Berry  <karl@freefriends.org>
+
+	* tex.ch (sup_pool_size): increase to 2147483639,
+	which is the maximum constant value allowed by (web2c)'s tangle.
+	Since it's just a bound, not an array size, we can max it out.
+	* tests/sup-pool.test: new script to exercise sup_pool_size
+	(not installed in the Makefiles). Report from Nasser,
+	https://tug.org/pipermail/tex4ht/2026q3/003876.html
+
+2026-12-12  Dongwoo Jeong  <doogwoo@gmail.com>
+
+	* tex.ch (format_engine),
+	* mf.ch (base_engine): abort if engine name length is zero.
+	* tests/zerofmtname.test,
+	* tests/zerobase.base,
+	* tests/zerofmt.fmt: new test and auxiliary files.
+	* am/texmf.am (tex_tests): add it.
+	https://tug.org/pipermail/tex-k/2026-October/004396.html
+
 2026-11-24  Karl Berry  <karl@freefriends.org>
 
 	* tftopl.ch ([78] l.1258): complain if spurious values
