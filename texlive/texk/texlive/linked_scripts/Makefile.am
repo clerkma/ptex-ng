@@ -1,4 +1,4 @@
-## $Id: Makefile.am 81412 2026-12-03 22:56:14Z karl $
+## $Id: Makefile.am 81703 2026-12-23 20:06:02Z karl $
 ## Makefile.am for the TeX Live subdirectory texk/texlive/linked_scripts/
 ##
 ## Copyright 2016-2026 Karl Berry <tex-live@tug.org>
@@ -145,6 +145,7 @@ texmf_other_scripts = \
 	dosepsbin/dosepsbin.pl \
 	dviasm/dviasm.py \
 	dviinfox/dviinfox.pl \
+	dvisirule/dvisirule.lua \
 	easydtx/edtx2dtx.pl \
 	ebong/ebong.py \
 	eolang/eolang.pl \

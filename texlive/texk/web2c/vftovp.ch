@@ -1,5 +1,5 @@
 % vftovp.ch for C compilation with web2c.
-% Written by kb@cs.umb.edu.
+% Originally written by Karl Berry, 1980s.
 % This file is in the public domain.
 
 @x [0] l.18
@@ -530,6 +530,13 @@ end;
 print_ln('.');@/
 @y
 if verbose then print_ln('.');@/
+@z
+
+@x [134] l.2359
+final_end:end.
+@y
+if not perfect then uexit(1);
+final_end:end.
 @z
 
 @x [135] System-dependent changes.
