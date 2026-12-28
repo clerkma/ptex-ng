@@ -34,6 +34,9 @@
 #include <kpathsea/tex-make.h>
 #include <kpathsea/variable.h>
 #include <kpathsea/c-ctype.h>
+#ifdef _WIN32
+#include <kpathsea/c-pathmx.h>
+#endif
 
 /* These are not in the structure
    because it's annoying to initialize lists in C.  */
@@ -1017,7 +1020,7 @@ kpathsea_find_file_generic (kpathsea kpse, const_string const_name,
                             boolean must_exist, boolean all)
 {
 #if defined(_WIN32) && !defined(__MINGW32__)
-  char tmpbuffer1[512], tmpbuffer2[512];
+  char tmpbuffer1[PATH_MAX], tmpbuffer2[PATH_MAX];
 #endif
   string *target, name;
   const_string *ext;
@@ -1146,7 +1149,7 @@ kpathsea_find_file_generic (kpathsea kpse, const_string const_name,
     if (all) {
       for (count = 0; ret[count] != NULL; count++) {
         strcpy (tmpbuffer2, ret[count]);
-        if (kpathsea_getlongpath (kpse, tmpbuffer1, tmpbuffer2, 500)) {
+        if (kpathsea_getlongpath (kpse, tmpbuffer1, tmpbuffer2, PATH_MAX)) {
           if (strlen (tmpbuffer1) > strlen (ret[count]))
             ret[count] = realloc (ret[count], strlen (tmpbuffer1) + 1);
           strcpy (ret[count], tmpbuffer1);
@@ -1154,7 +1157,7 @@ kpathsea_find_file_generic (kpathsea kpse, const_string const_name,
       }
     } else {
       strcpy (tmpbuffer2, *ret);
-      if (kpathsea_getlongpath (kpse, tmpbuffer1, tmpbuffer2, 500)) {
+      if (kpathsea_getlongpath (kpse, tmpbuffer1, tmpbuffer2, PATH_MAX)) {
         if (strlen (tmpbuffer1) > strlen (*ret))
           *ret = realloc (*ret, strlen (tmpbuffer1) + 1);
         strcpy (*ret, tmpbuffer1);

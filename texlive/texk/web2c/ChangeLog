@@ -1,3 +1,37 @@
+2026-12-26  Dongwoo Jeong  <doogwoo@gmail.com>
+
+	* tex.ch (set_shape): check for large values that wrap to small
+	negative numbers, causing a loop of the error "Illegal unit of
+	measure (pt inserted)".
+        * tests/parshapewrap.test: new test.
+	* am/texmf.am (tex_tests): add it.
+	(Also, from Karl: make all tex_tests depend on tex$(EXEEXT).)
+	https://tug.org/pipermail/tex-k/2026-August/004377.html (thread)
+	r81735
+
+2026-12-25  Dongwoo Jeong  <doogwoo@gmail.com>
+
+	* dvitype.ch (error_seen): new variable.
+	(error): set it.
+	(final_end): exit with bad status if set.
+	* tests/unbalanced.dvi: new file.
+	* dvitype.test: run on unbalanced.dvi.
+	* euptexdir/eptriptest.test,
+	* euptexdir/euptriptest.test,
+	* triptest.test: some dvitype calls now expected to fail.
+	* am/web.am (EXTRA_DIST): add unbalanced.dvi.
+
+	* gftype.ch: likewise.
+	* gftype.test: run on badpostptr.gf.
+	* tests/badpostptr.gf: new file.
+	* mfluadir/mfluatraptest.test,
+	* mfluajitdir/mfluajittraptest.test,
+	* mftraptest.test: some gftype calls now expected to fail.
+	* am/web.am (EXTRA_DIST): add badpostptr.gf.
+
+	https://tug.org/pipermail/tex-k/2026-August/004383.html
+	(and surrounding threads). r81724.
+	
 2026-12-21  Dongwoo Jeong  <doogwoo@gmail.com>
 
 	* tftopl.ch (final_end): if not perfect then uexit(1).
